@@ -29,13 +29,6 @@ import {
 } from './text-features.js';
 import { calculateLueLix, calculateLevel } from './score-model.js';
 import { computeWordComplexity } from './word-complexity.js';
-import { countNonEmptyLines, type TextType } from './text-type.js';
-import { resolveTextShape } from './text-shape.js';
-
-// Nur was der CalculateService konsumiert; Spezifikationen importieren die
-// Einzelmodule direkt.
-export { resolveTextShape } from './text-shape.js';
-export type { TextType } from './text-type.js';
 
 /**
  * Effektive Konfiguration des Aufschlagsmodells: Aufschlagskoeffizient α plus die
@@ -51,40 +44,16 @@ export interface ConfigWeights {
 }
 
 /**
- * Berechnet alle Kennzahlen aus dem vollen Originaltext und der
- * Sidecar-Analyse des Fließtexts.
+ * Berechnet alle Kennzahlen aus dem eingegebenen Text und seiner Sidecar-Analyse.
  *
- * Invariante: `analysis` MUSS aus `detectTitle(text).bodyText` erzeugt worden
- * sein. `detectTitle` ist deterministisch, daher leitet diese Funktion Titel
- * und Fließtext selbst aus `text` ab und kann nie von der Analyse abweichen.
- * Ein erkannter Titel fließt in keine Kennzahl ein; `text` behält den vollen
- * Originaltext inklusive Titel.
- *
- * Texttyp & Leseeinheit (ADR 0002): Bei Texttyp Liste ersetzt die nicht-leere
- * Zeilenzahl die Satzzahl als Nenner aller satzbezogenen Maße. Übergibt der
- * Aufrufer keinen Override, kommt die Heuristik aus {@link detectTextType} zum
- * Einsatz.
+ * Der Text wird analysiert, wie er eingegeben wurde (ADR 0009): `analysis` ist
+ * die Analyse von genau `text`, und der Nenner aller satzbezogenen Maße ist die
+ * Satzzahl dieser Analyse. Es gibt keinen Texttyp und keine Titel-Erkennung.
  */
-export function computeReadability(
-  text: string,
-  analysis: TextAnalysis,
-  config: ConfigWeights,
-  /** Übersteuert die heuristische Texttyp-Erkennung (ADR 0002); `detectedTextType`
-      bleibt das heuristisch erkannte Ergebnis. */
-  textTypeOverride?: TextType,
-) {
+export function computeReadability(text: string, analysis: TextAnalysis, config: ConfigWeights) {
   const { sentences, words, syllablesPerWord, posTags } = analysis;
 
-  // Textgestalt einmal auflösen (text-shape.ts): Texttyp, Leseeinheit, Titel,
-  // Fließtext. Der Service leitet die Sidecar-Eingabe aus derselben Funktion
-  // ab — beide Seiten teilen die Auflösung, statt sie zu duplizieren.
-  const { textType, detectedTextType, readingUnit, title, bodyText } = resolveTextShape(
-    text,
-    textTypeOverride,
-  );
-
-  // Nenner aller satzbezogenen Maße (ADR 0002): Zeilenzahl bei Liste, sonst Satzzahl.
-  const countReadingUnits = textType === 'list' ? countNonEmptyLines(text) : sentences.length;
+  const countPhrases = sentences.length;
 
   const countWords = words.length;
   // Wortkomplexität (ADR 0001): die vier WK-Komponente-Zähler, ihre Coverage-Anteile
@@ -108,28 +77,28 @@ export function computeReadability(
   } = components;
   const countAbbreviations = calculateAbbreviations(words);
   const countNumbers = calculateNumbers(words);
-  const countSpecialCharacters = calculateSpecialCharacters(bodyText);
+  const countSpecialCharacters = calculateSpecialCharacters(text);
   const averageWordLength = calculateAverageWordLength(words);
   const averageCharsPerSyllable = calculateAverageCharsPerSyllable(words, syllablesPerWord);
   const averageSyllablesPerWord = calculateAverageSyllablesPerWord(syllablesPerWord);
-  const averagePhraseLength = calculateAveragePhraseLength(words, countReadingUnits);
+  const averagePhraseLength = calculateAveragePhraseLength(words, countPhrases);
   const averageSyllablesPerPhrase = calculateAverageSyllablesPerPhrase(
-    countReadingUnits,
+    countPhrases,
     syllablesPerWord,
   );
   const proportionOfLongWords = calculateProportionOfLongWords(words);
-  const lix = calculateLix(words, countReadingUnits);
-  const gsmog = calculateGsmog(countReadingUnits, syllablesPerWord);
-  const fleschKincaid = calculateFleschKincaid(words, countReadingUnits, syllablesPerWord);
-  const wst4 = calculateWstf(words, countReadingUnits, syllablesPerWord);
+  const lix = calculateLix(words, countPhrases);
+  const gsmog = calculateGsmog(countPhrases, syllablesPerWord);
+  const fleschKincaid = calculateFleschKincaid(words, countPhrases, syllablesPerWord);
+  const wst4 = calculateWstf(words, countPhrases, syllablesPerWord);
   const ttr = calculateTTR(words);
   const proNIndex = calculateProNIndex(posTags);
-  const subordinateClauseRatio = calculateSubordinateClauseRatio(posTags, countReadingUnits);
+  const subordinateClauseRatio = calculateSubordinateClauseRatio(posTags, countPhrases);
   const passiveCount = calculatePassiveCount(words, posTags);
   const nominalizationCount = calculateNominalizations(words, posTags);
   const rix = calculateRix(
     words,
-    countReadingUnits,
+    countPhrases,
     passiveCount,
     subordinateClauseRatio,
     nominalizationCount,
@@ -183,12 +152,8 @@ export function computeReadability(
     wordComplexity,
     lueLix,
     level,
-    textType,
-    readingUnit,
-    detectedTextType,
-    countReadingUnits,
+    countPhrases,
     text,
-    title,
     words: [...words],
     wordsWithOneSyllable,
     wordsWithTwoSyllables,

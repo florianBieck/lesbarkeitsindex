@@ -45,7 +45,17 @@ describe('DocumentationPage', () => {
   it('nennt die Formel des LIX', async () => {
     const page = await mountPage();
 
-    expect(page.text()).toContain('LIX = Wörter ÷ Leseeinheiten + lange Wörter × 100 ÷ Wörter');
+    expect(page.text()).toContain('LIX = Wörter ÷ Sätze + lange Wörter × 100 ÷ Wörter');
+  });
+
+  it('sagt, dass der Text wie eingegeben analysiert wird: ohne Überschrift, als Fließtext mit Sätzen (ADR 0009)', async () => {
+    const text = (await mountPage()).text();
+
+    expect(text).toContain('ohne Überschrift');
+    expect(text).toContain('Wörterliste');
+    for (const term of ['Texttyp', 'Leseeinheit', 'Titel']) {
+      expect(text).not.toContain(term);
+    }
   });
 
   it('erklärt die vier WK-Komponenten in der Sprache des Glossars', async () => {

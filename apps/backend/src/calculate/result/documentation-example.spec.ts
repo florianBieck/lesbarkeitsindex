@@ -27,7 +27,7 @@ describe('Rechenbeispiel der Dokumentationsseite', () => {
 
   test('LIX = 8 / 2 + 2 · 100 / 8 = 29', () => {
     expect(result.countWords).toBe(8);
-    expect(result.countReadingUnits).toBe(2);
+    expect(result.countPhrases).toBe(2);
     expect(result.lix).toBe(29);
   });
 

@@ -35,15 +35,13 @@ function makeService() {
 }
 
 describe('CalculateService', () => {
-  test('übergibt bei erkanntem Titel nur den Fließtext an den R-Sidecar', async () => {
+  test('übergibt den Text samt kurzer erster Zeile unverändert an den R-Sidecar (ADR 0009)', async () => {
     const { service, analyzeTextMock } = makeService();
+    const text = 'Der Igel\nIgel sind nachtaktive Tiere.';
 
-    await service.calculate({
-      text: 'Der Igel\nIgel sind nachtaktive Tiere.',
-      overrides: {},
-    });
+    await service.calculate({ text, overrides: {} });
 
-    expect(analyzeTextMock).toHaveBeenCalledExactlyOnceWith('Igel sind nachtaktive Tiere.');
+    expect(analyzeTextMock).toHaveBeenCalledExactlyOnceWith(text);
   });
 
   test('übergibt einzeiligen Text vollständig an den R-Sidecar', async () => {
@@ -66,15 +64,17 @@ describe('CalculateService', () => {
     expect(analyzeTextMock).toHaveBeenCalledExactlyOnceWith(text);
   });
 
-  test('liefert Titel und Fließtext-Kennzahlen zurück', async () => {
+  test('liefert den eingegebenen Text und die Kennzahlen der Analyse zurück', async () => {
     const { service } = makeService();
     const text = 'Der Igel\nIgel sind nachtaktive Tiere.';
 
     const result = await service.calculate({ text, overrides: {} });
 
-    expect(result.title).toBe('Der Igel');
     expect(result.text).toBe(text);
     expect(result.countWords).toBe(4);
+    expect(result.countPhrases).toBe(1);
+    expect(result).not.toHaveProperty('title');
+    expect(result).not.toHaveProperty('textType');
   });
 
   test('liefert die Standardkonfiguration als fünf Zahlen in result.config', async () => {
@@ -132,17 +132,6 @@ describe('CalculateService', () => {
     expect(result).not.toHaveProperty('configId');
   });
 
-  test('liefert leeren Titel für Text ohne Überschrift zurück', async () => {
-    const { service } = makeService();
-
-    const result = await service.calculate({
-      text: 'Igel sind nachtaktive Tiere.',
-      overrides: {},
-    });
-
-    expect(result.title).toBe('');
-  });
-
   test('übersetzt R-Sidecar-Fehler in ServiceUnavailableException', async () => {
     const { service, analyzeTextMock } = makeService();
     analyzeTextMock.mockRejectedValueOnce(
@@ -152,26 +141,6 @@ describe('CalculateService', () => {
     await expect(
       service.calculate({ text: 'Der Igel\nIgel schlafen.', overrides: {} }),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
-  });
-
-  test('reicht textTypeOverride durch und schickt bei Liste den vollen Text an den R-Sidecar', async () => {
-    const { service, analyzeTextMock } = makeService();
-    analyzeTextMock.mockResolvedValueOnce({
-      sentences: ['Sonne Eis essen Im Garten spielen.', 'Schwimmen'],
-      words: ['Sonne', 'Eis', 'essen', 'Im', 'Garten', 'spielen', 'Schwimmen'],
-      syllablesPerWord: [2, 1, 2, 1, 2, 2, 2],
-      posTags: ['NN', 'NN', 'VVINF', 'APPR', 'NN', 'VVINF', 'VVINF'],
-    });
-    const text = 'Sonne\nEis essen\nIm Garten spielen.\nSchwimmen';
-
-    const result = await service.calculate({ text, overrides: {}, textTypeOverride: 'list' });
-
-    expect(analyzeTextMock).toHaveBeenCalledExactlyOnceWith(text);
-    expect(result.textType).toBe('list');
-    expect(result.readingUnit).toBe('line');
-    expect(result.countReadingUnits).toBe(4);
-    // Titel bleibt leer — die erste Zeile einer Liste ist ein Listenelement.
-    expect(result.title).toBe('');
   });
 
   test('übersetzt sonstige Fehler in InternalServerErrorException', async () => {

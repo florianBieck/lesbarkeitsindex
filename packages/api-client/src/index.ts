@@ -1,35 +1,3 @@
-/** Texttyp eines Textes (ADR 0002): Fließtext oder Liste. */
-export type TextType = 'prose' | 'list';
-
-/** Leseeinheit (ADR 0002): Satz bei Fließtext, Zeile bei Liste. */
-export type ReadingUnit = 'sentence' | 'line';
-
-/**
- * Heuristische Texttyp-Erkennung (ADR 0002, Issue #30). Liefert „list", wenn
- * die Mehrheit der nicht-leeren Zeilen kein Satzendzeichen (`.`, `!`, `?`)
- * trägt; sonst „prose". Die kanonische Implementierung lebt im Backend; diese
- * Kopie nutzen Backend und Frontend, damit die Erkennung an beiden Stellen
- * identisch bleibt — die Oberfläche zeigt sie schon vor dem Absenden an.
- */
-export function detectTextType(text: string): TextType {
-  const lines = text
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-  if (lines.length === 0) return 'prose';
-
-  let withoutTerminal = 0;
-  let withTerminal = 0;
-  for (const line of lines) {
-    if (/[.!?]$/.test(line)) {
-      withTerminal++;
-    } else {
-      withoutTerminal++;
-    }
-  }
-  return withoutTerminal > withTerminal ? 'list' : 'prose';
-}
-
 /**
  * Datenvertrag der API — einzige Quelle der Wahrheit für die Antwortform.
  * Das Backend liefert durchgängig Zahlen (kein Decimal-String mehr), daher
@@ -92,12 +60,10 @@ export interface ResultData {
   wordComplexity: number;
   lueLix: number;
   level: number;
-  textType: TextType;
-  readingUnit: ReadingUnit;
-  detectedTextType: TextType;
-  countReadingUnits: number;
+  /** Satzzahl: der Nenner aller satzbezogenen Maße (ADR 0009). */
+  countPhrases: number;
+  /** Der Text, wie er eingegeben und analysiert wurde (ADR 0009). */
   text: string;
-  title: string;
   words: string[];
   wordsWithOneSyllable: string[];
   wordsWithTwoSyllables: string[];
@@ -121,8 +87,6 @@ export type CalculateRequest = {
   weightMultiMemberedGraphemes?: number;
   weightRareGraphemes?: number;
   weightConsonantClusters?: number;
-  /** Manueller Texttyp-Override (ADR 0002); übersteuert die Heuristik. */
-  textType?: TextType;
 };
 
 /**

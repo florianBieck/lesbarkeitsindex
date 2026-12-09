@@ -11,7 +11,6 @@ const CalculateSchema = z.object({
   weightMultiMemberedGraphemes: z.number().min(0).optional(),
   weightRareGraphemes: z.number().min(0).optional(),
   weightConsonantClusters: z.number().min(0).optional(),
-  textType: z.enum(['prose', 'list']).optional(),
 });
 
 // Der Guard hängt nur an diesem Controller: Alle anderen Routen bleiben ohne Obergrenze.
@@ -30,14 +29,10 @@ export class CalculateController {
       });
     }
 
-    const { text, textType, ...overrides } = parsed.data;
+    const { text, ...overrides } = parsed.data;
 
     // Konfigurations-Auflösung (Standard + Overrides) lebt im Service — der Controller parst und delegiert nur noch.
-    const result = await this.calculateService.calculate({
-      text,
-      overrides,
-      textTypeOverride: textType,
-    });
+    const result = await this.calculateService.calculate({ text, overrides });
     return res.send(result);
   }
 }

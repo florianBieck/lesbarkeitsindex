@@ -12,28 +12,11 @@
       class="w-full"
       style="height: 280px"
       aria-label="Text zur Lesbarkeitsanalyse eingeben"
+      :aria-describedby="TEXT_HINT_ID"
     />
-
-    <!-- Texttyp-Schalter (ADR 0002): heuristisch erkannt, manuell übersteuerbar -->
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-      <label class="text-sm font-medium text-surface-700">Texttyp</label>
-      <SelectButton
-        v-model="textType"
-        :options="textTypeOptions"
-        optionLabel="label"
-        optionValue="value"
-        :allowEmpty="false"
-        aria-label="Texttyp wählen"
-      />
-      <span v-if="textType === detectedTextType" class="text-xs text-surface-500">
-        automatisch erkannt als
-        {{ detectedTextType === 'list' ? 'Liste' : 'Fließtext' }}
-      </span>
-      <span v-else class="text-xs text-surface-500">
-        manuell übersteuert (automatisch erkannt:
-        {{ detectedTextType === 'list' ? 'Liste' : 'Fließtext' }})
-      </span>
-    </div>
+    <p :id="TEXT_HINT_ID" class="mt-2 text-sm text-surface-500">
+      Bitte den Text ohne Überschrift einfügen.
+    </p>
 
     <div
       v-if="configState === 'invalid'"
@@ -103,18 +86,20 @@
   </div>
 </template>
 <script setup lang="ts">
-import { detectTextType, type ConfigWeights, type TextType } from '@lesbarkeitsindex/api-client';
+import type { ConfigWeights } from '@lesbarkeitsindex/api-client';
 import Button from 'primevue/button';
 import Fieldset from 'primevue/fieldset';
-import SelectButton from 'primevue/selectbutton';
 import Textarea from 'primevue/textarea';
-import { onMounted, ref, watch } from 'vue';
+import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import ConfigWeightsForm from '@/components/config-weights-form.vue';
 import ResultView from '@/components/result-view.vue';
 import { isConfigInvalid, isRateLimited } from '@/composables/api-fetch';
 import { useApiClient, type ResultData } from '@/composables/useApiClient';
 import { overridesOf, pickWeights } from '@/utils/config-weights';
+
+/** Verknüpft den Hinweis unter dem Textfeld mit dem Textfeld (ADR 0009). */
+const TEXT_HINT_ID = 'text-input-hint';
 
 const CONFIG_INVALID_MESSAGE =
   'Die Konfiguration ist fehlerhaft, bitte wenden Sie sich an die Betreuung';
@@ -136,29 +121,6 @@ const text = ref('');
 const loading = ref(false);
 const result = ref<ResultData | null>(null);
 const validationError = ref('');
-
-// Texttyp-Erkennung (ADR 0002): die Heuristik aktualisiert sich beim Tippen,
-// der Nutzer kann den Wert übersteuern. Der Override geht mit der Anfrage mit.
-const detectedTextType = ref<TextType>('prose');
-const textType = ref<TextType>('prose');
-const userOverrode = ref(false);
-const textTypeOptions = [
-  { label: 'Fließtext', value: 'prose' as TextType },
-  { label: 'Liste', value: 'list' as TextType },
-];
-
-watch(text, (next) => {
-  const detected = detectTextType(next);
-  detectedTextType.value = detected;
-  // Solange der Nutzer nicht selbst gewechselt hat, folgt die Auswahl der Heuristik.
-  if (!userOverrode.value) textType.value = detected;
-});
-
-watch(textType, (next, prev) => {
-  if (prev !== undefined && next !== detectedTextType.value) {
-    userOverrode.value = true;
-  }
-});
 
 // Aufschlagsmodell-Parameter (ADR 0008). GET /api/config ist die einzige Quelle
 // der Standardwerte; `settings` sind die Werte der Maske. Nichts davon wird im
@@ -209,11 +171,8 @@ async function calculate() {
 
   loading.value = true;
   try {
-    result.value = await client.calculate({
-      text: text.value,
-      ...overrides,
-      textType: textType.value,
-    });
+    // Der Text geht so an die API, wie er eingegeben wurde (ADR 0009).
+    result.value = await client.calculate({ text: text.value, ...overrides });
     resultDeviates.value = Object.keys(overrides).length > 0;
   } catch (e) {
     console.error(e);
@@ -224,5 +183,5 @@ async function calculate() {
 }
 
 // Für Tests, die den effektiven Zustand und die Aktion auslesen.
-defineExpose({ text, textType, detectedTextType, calculate });
+defineExpose({ text, calculate });
 </script>

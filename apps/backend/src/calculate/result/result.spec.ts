@@ -692,7 +692,7 @@ describe('computeReadability Aufschlagsmodell (Issue #28: WK, LÜ-LIX, Niveaustu
   });
 });
 
-describe('computeReadability Texttyp & Leseeinheit (Issue #30, ADR 0002)', () => {
+describe('computeReadability analysiert den Text wie eingegeben (ADR 0009)', () => {
   const config = {
     alpha: 0.3,
     weightComplexSyllables: 50,
@@ -701,166 +701,7 @@ describe('computeReadability Texttyp & Leseeinheit (Issue #30, ADR 0002)', () =>
     weightConsonantClusters: 12.5,
   } satisfies ConfigWeights;
 
-  describe('Wörterliste ohne Override (AC1): heuristisch als Liste erkannt, plausibler LIX', () => {
-    const text =
-      'Hund\nKatze\nVogel\nMaus\nFisch\nBär\nLöwe\nWolf\nTiger\nAdler\n' +
-      'Hase\nIgel\nFrosch\nEule\nRabe\nElster\nMeise\nSpatz\nReh\nHirsch';
-    // R-Sidecar sieht die ganze Liste als einen Riesensatz, weil keine Punkte vorkommen.
-    const analysis = {
-      sentences: [
-        'Hund Katze Vogel Maus Fisch Bär Löwe Wolf Tiger Adler Hase Igel Frosch Eule Rabe Elster Meise Spatz Reh Hirsch',
-      ],
-      words: [
-        'Hund',
-        'Katze',
-        'Vogel',
-        'Maus',
-        'Fisch',
-        'Bär',
-        'Löwe',
-        'Wolf',
-        'Tiger',
-        'Adler',
-        'Hase',
-        'Igel',
-        'Frosch',
-        'Eule',
-        'Rabe',
-        'Elster',
-        'Meise',
-        'Spatz',
-        'Reh',
-        'Hirsch',
-      ],
-      syllablesPerWord: [1, 2, 2, 1, 1, 1, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2],
-      posTags: Array(20).fill('NN'),
-    };
-
-    test('Texttyp wird automatisch als Liste erkannt', () => {
-      const result = computeReadability(text, analysis, config);
-      expect(result.textType).toBe('list');
-      expect(result.detectedTextType).toBe('list');
-      expect(result.readingUnit).toBe('line');
-    });
-
-    test('Nenner satzbezogener Maße ist die Zeilenzahl (20), nicht die Satzzahl (1)', () => {
-      const result = computeReadability(text, analysis, config);
-      // averagePhraseLength als „durchschnittlich Wörter pro Leseeinheit": 20 / 20 = 1
-      expect(result.averagePhraseLength).toBe(1);
-      // Als Fließtext wären es 20 / 1 = 20 — der „Riesensatz" — und LIX > 20.
-      expect(result.lix).toBeLessThan(20);
-    });
-
-    test('countReadingUnits ist die Zeilenzahl', () => {
-      const result = computeReadability(text, analysis, config);
-      expect(result.countReadingUnits).toBe(20);
-    });
-  });
-
-  describe('AC2: derselbe Inhalt als Fließtext vs. Liste — sätzbezogene Werte unterscheiden sich', () => {
-    // Vier Zeilen, jede ohne Punkt — als Fließtext eine einzige „Satz"-Liste.
-    const text = 'Hund Katze\nVogel Maus\nFisch Schaf\nLöwe Bär';
-    const analysis = {
-      sentences: ['Hund Katze Vogel Maus Fisch Schaf Löwe Bär'],
-      words: ['Hund', 'Katze', 'Vogel', 'Maus', 'Fisch', 'Schaf', 'Löwe', 'Bär'],
-      syllablesPerWord: [1, 2, 2, 1, 1, 1, 2, 1],
-      posTags: ['NN', 'NN', 'NN', 'NN', 'NN', 'NN', 'NN', 'NN'],
-    };
-
-    test('Fließtext: averagePhraseLength = Wörter pro Satz (8/1 = 8)', () => {
-      const result = computeReadability(text, analysis, config, 'prose');
-      expect(result.textType).toBe('prose');
-      expect(result.readingUnit).toBe('sentence');
-      expect(result.averagePhraseLength).toBe(8);
-      expect(result.countReadingUnits).toBe(1);
-    });
-
-    test('Liste: averagePhraseLength = Wörter pro Zeile (8/4 = 2)', () => {
-      const result = computeReadability(text, analysis, config, 'list');
-      expect(result.textType).toBe('list');
-      expect(result.readingUnit).toBe('line');
-      expect(result.averagePhraseLength).toBe(2);
-      expect(result.countReadingUnits).toBe(4);
-    });
-
-    test('LIX als Fließtext > LIX als Liste (Riesensatz-Effekt entschärft)', () => {
-      const prose = computeReadability(text, analysis, config, 'prose');
-      const list = computeReadability(text, analysis, config, 'list');
-      expect(prose.lix).toBeGreaterThan(list.lix);
-    });
-
-    test('gSmog, Flesch-Kincaid und WSTF nutzen ebenfalls die Zeile als Nenner', () => {
-      const prose = computeReadability(text, analysis, config, 'prose');
-      const list = computeReadability(text, analysis, config, 'list');
-      expect(list.fleschKincaid).not.toBe(prose.fleschKincaid);
-      expect(list.wst4).not.toBe(prose.wst4);
-    });
-
-    test('RIX nutzt ebenfalls die Zeile als Nenner', () => {
-      const prose = computeReadability(text, analysis, config, 'prose');
-      const list = computeReadability(text, analysis, config, 'list');
-      expect(list.ratte).not.toBe(prose.ratte);
-    });
-
-    test('averageSyllablesPerPhrase nutzt die Zeile als Nenner', () => {
-      const list = computeReadability(text, analysis, config, 'list');
-      // Gesamt-Silben = 1+2+2+1+1+1+2+1 = 11; 11 / 4 Zeilen = 2,75
-      expect(list.averageSyllablesPerPhrase).toBeCloseTo(11 / 4, 5);
-    });
-  });
-
-  describe('Override schlägt die heuristische Erkennung (AC3)', () => {
-    // Mehrere Sätze mit Punkten — wird als Fließtext erkannt; Override zwingt Liste.
-    const text = 'Der Hund läuft.\nDie Katze schläft.';
-    const analysis = {
-      sentences: ['Der Hund läuft.', 'Die Katze schläft.'],
-      words: ['Der', 'Hund', 'läuft', 'Die', 'Katze', 'schläft'],
-      syllablesPerWord: [1, 1, 1, 1, 2, 2],
-      posTags: ['ART', 'NN', 'VVFIN', 'ART', 'NN', 'VVFIN'],
-    };
-
-    test('ohne Override: heuristisch Fließtext', () => {
-      const result = computeReadability(text, analysis, config);
-      expect(result.textType).toBe('prose');
-      expect(result.detectedTextType).toBe('prose');
-    });
-
-    test('Override list: textType ist list, detectedTextType bleibt prose', () => {
-      const result = computeReadability(text, analysis, config, 'list');
-      expect(result.textType).toBe('list');
-      expect(result.readingUnit).toBe('line');
-      expect(result.detectedTextType).toBe('prose');
-      expect(result.countReadingUnits).toBe(2);
-    });
-  });
-
-  describe('Mischform "Sommer" (AC5: Wörter, Formulierungen, Sätze gemischt)', () => {
-    const text = 'Sonne\nEis essen\nIm Garten spielen.\nSchwimmen';
-    const analysis = {
-      sentences: ['Sonne Eis essen Im Garten spielen.', 'Schwimmen'],
-      words: ['Sonne', 'Eis', 'essen', 'Im', 'Garten', 'spielen', 'Schwimmen'],
-      syllablesPerWord: [2, 1, 2, 1, 2, 2, 2],
-      posTags: ['NN', 'NN', 'VVINF', 'APPR', 'NN', 'VVINF', 'VVINF'],
-    };
-
-    test('wird als Liste erkannt und über die Zeilenzählung (4) abgebildet', () => {
-      const result = computeReadability(text, analysis, config);
-      expect(result.textType).toBe('list');
-      expect(result.countReadingUnits).toBe(4);
-    });
-  });
-});
-
-describe('computeReadability Titel-Guard', () => {
-  const config = {
-    alpha: 0.3,
-    weightComplexSyllables: 50,
-    weightMultiMemberedGraphemes: 25,
-    weightRareGraphemes: 12.5,
-    weightConsonantClusters: 12.5,
-  } satisfies ConfigWeights;
-
-  describe('Einzeiler: kein Titel, voller Text zählt (AC1)', () => {
+  describe('Einzeiler', () => {
     const text = 'Der Hund läuft über die Straße.';
     const analysis = {
       sentences: ['Der Hund läuft über die Straße.'],
@@ -869,27 +710,21 @@ describe('computeReadability Titel-Guard', () => {
       posTags: ['ART', 'NN', 'VVFIN', 'APPR', 'ART', 'NN'],
     };
 
-    test('erkennt keinen Titel', () => {
-      expect(computeReadability(text, analysis, config).title).toBe('');
-    });
-
-    test('zählt den einzigen Satz (Satzzahl >= 1)', () => {
+    test('zählt den einzigen Satz und alle Wörter', () => {
       const result = computeReadability(text, analysis, config);
       expect(result.phrases).toEqual(['Der Hund läuft über die Straße.']);
+      expect(result.countPhrases).toBe(1);
+      expect(result.countWords).toBe(6);
     });
 
-    test('alle Wörter zählen', () => {
-      expect(computeReadability(text, analysis, config).countWords).toBe(6);
-    });
-
-    test('satzbasierte Indizes fallen nicht mehr auf 0', () => {
+    test('satzbasierte Indizes fallen nicht auf 0', () => {
       const result = computeReadability(text, analysis, config);
       expect(result.gsmog).toBeCloseTo(-2, 5);
       expect(result.fleschKincaid).not.toBe(0);
     });
   });
 
-  describe('erste Zeile ist ganzer Satz: kein Titel (AC2)', () => {
+  describe('Antwortform: kein Texttyp, keine Leseeinheit, kein Titel', () => {
     const text = 'Das ist ein Satz.\nWeiter geht es hier.';
     const analysis = {
       sentences: ['Das ist ein Satz.', 'Weiter geht es hier.'],
@@ -898,104 +733,58 @@ describe('computeReadability Titel-Guard', () => {
       posTags: ['PDS', 'VAFIN', 'ART', 'NN', 'ADV', 'VVFIN', 'PPER', 'ADV'],
     };
 
-    test('erkennt keinen Titel', () => {
-      expect(computeReadability(text, analysis, config).title).toBe('');
-    });
+    test.each(['textType', 'detectedTextType', 'readingUnit', 'countReadingUnits', 'title'])(
+      'das Ergebnis trägt kein Feld %s',
+      (field) => {
+        expect(computeReadability(text, analysis, config)).not.toHaveProperty(field);
+      },
+    );
 
-    test('der erste Satz zählt vollständig', () => {
-      const result = computeReadability(text, analysis, config);
-      expect(result.countWords).toBe(8);
-      expect(result.phrases).toEqual(['Das ist ein Satz.', 'Weiter geht es hier.']);
+    test('countPhrases ist die Satzzahl der Analyse', () => {
+      expect(computeReadability(text, analysis, config).countPhrases).toBe(2);
     });
   });
 
-  describe('lange erste Zeile (> 50 Zeichen): kein Titel (AC2)', () => {
-    const firstLine = 'Dieser allererste Satz ist wirklich außerordentlich lang';
-    const text = `${firstLine}\nZweiter Satz.`;
+  describe('Wörterliste: die Satzzahl der Analyse ist der Nenner, nicht die Zeilenzahl', () => {
+    // Ohne Satzendzeichen liefert die Satzerkennung einen einzigen Satz.
+    const text = 'Sonne\nEis essen\nIm Garten spielen\nSchwimmen gehen';
     const analysis = {
-      sentences: [firstLine, 'Zweiter Satz.'],
-      words: [
-        'Dieser',
-        'allererste',
-        'Satz',
-        'ist',
-        'wirklich',
-        'außerordentlich',
-        'lang',
-        'Zweiter',
-        'Satz',
-      ],
-      syllablesPerWord: [2, 4, 1, 1, 2, 5, 1, 2, 1],
-      posTags: ['PDAT', 'ADJA', 'NN', 'VAFIN', 'ADJD', 'ADJD', 'ADJD', 'ADJA', 'NN'],
+      sentences: ['Sonne Eis essen Im Garten spielen Schwimmen gehen'],
+      words: ['Sonne', 'Eis', 'essen', 'Im', 'Garten', 'spielen', 'Schwimmen', 'gehen'],
+      syllablesPerWord: [2, 1, 2, 1, 2, 2, 2, 2],
+      posTags: ['NN', 'NN', 'VVINF', 'APPR', 'NN', 'VVINF', 'NN', 'VVINF'],
     };
 
-    test('die erste Zeile ist länger als 50 Zeichen', () => {
-      expect(firstLine.length).toBeGreaterThan(50);
-    });
-
-    test('erkennt keinen Titel und zählt beide Sätze', () => {
+    test('vier Zeilen ohne Punkt zählen als ein Satz', () => {
       const result = computeReadability(text, analysis, config);
-      expect(result.title).toBe('');
-      expect(result.phrases).toHaveLength(2);
-      expect(result.countWords).toBe(9);
+      expect(result.countPhrases).toBe(1);
+      expect(result.averagePhraseLength).toBe(8);
+      expect(result.averageSyllablesPerPhrase).toBe(14);
     });
   });
 
-  describe('echte Überschrift: Titel in keiner Kennzahl (AC3)', () => {
-    const fullText = 'Igel & Co\nIgel schlafen am Tag.';
-    const bodyOnlyAnalysis = {
-      sentences: ['Igel schlafen am Tag.'],
-      words: ['Igel', 'schlafen', 'am', 'Tag'],
-      syllablesPerWord: [2, 2, 1, 1],
-      posTags: ['NN', 'VVFIN', 'APPR', 'NN'],
+  describe('Überschrift: die erste Zeile zählt wie jeder andere Text', () => {
+    const text = 'Igel & Co\nIgel schlafen am Tag.';
+    const analysis = {
+      sentences: ['Igel & Co Igel schlafen am Tag.'],
+      words: ['Igel', 'Co', 'Igel', 'schlafen', 'am', 'Tag'],
+      syllablesPerWord: [2, 1, 2, 2, 1, 1],
+      posTags: ['NN', 'NN', 'NN', 'VVFIN', 'APPR', 'NN'],
     };
 
-    test('weist den Titel aus', () => {
-      expect(computeReadability(fullText, bodyOnlyAnalysis, config).title).toBe('Igel & Co');
-    });
-
-    test('Wort-, Satz- und Silbenzahlen stammen nur aus dem Fließtext', () => {
-      const result = computeReadability(fullText, bodyOnlyAnalysis, config);
-      expect(result.countWords).toBe(4);
-      expect(result.countSyllables).toBe(6);
-      expect(result.words).toEqual(['Igel', 'schlafen', 'am', 'Tag']);
-      expect(result.phrases).toEqual(['Igel schlafen am Tag.']);
-    });
-
-    test('Silben-Buckets decken genau die Fließtext-Wörter ab', () => {
-      const result = computeReadability(fullText, bodyOnlyAnalysis, config);
-      expect(result.countWordsWithOneSyllable).toBe(2);
-      expect(result.countWordsWithTwoSyllable).toBe(2);
-      const bucketTotal =
-        result.countWordsWithOneSyllable +
-        result.countWordsWithTwoSyllable +
-        result.countWordsWithThreeSyllable +
-        result.countWordsWithFourSyllable +
-        result.countWordsWithFiveSyllable;
-      expect(bucketTotal).toBe(result.countWords);
-    });
-
-    test('Sonderzeichen im Titel zählen nicht zum Umfang', () => {
-      const result = computeReadability(fullText, bodyOnlyAnalysis, config);
-      expect(result.countSpecialCharacters).toBe(0);
-    });
-
-    test('Sonderzeichen im Fließtext zählen weiterhin', () => {
-      const text = 'Der Igel\nIgel & Co schlafen.';
-      const analysis = {
-        sentences: ['Igel & Co schlafen.'],
-        words: ['Igel', 'Co', 'schlafen'],
-        syllablesPerWord: [2, 1, 2],
-        posTags: ['NN', 'NN', 'VVFIN'],
-      };
+    test('alle Wörter und Silben der Analyse zählen', () => {
       const result = computeReadability(text, analysis, config);
-      expect(result.title).toBe('Der Igel');
-      expect(result.countSpecialCharacters).toBe(1);
+      expect(result.countWords).toBe(6);
+      expect(result.countSyllables).toBe(9);
+      expect(result.words).toEqual(['Igel', 'Co', 'Igel', 'schlafen', 'am', 'Tag']);
     });
 
-    test('text behält den vollen Originaltext', () => {
-      const result = computeReadability(fullText, bodyOnlyAnalysis, config);
-      expect(result.text).toBe(fullText);
+    test('Sonderzeichen der ersten Zeile zählen mit', () => {
+      expect(computeReadability(text, analysis, config).countSpecialCharacters).toBe(1);
+    });
+
+    test('text ist der eingegebene Text', () => {
+      expect(computeReadability(text, analysis, config).text).toBe(text);
     });
   });
 });

@@ -50,24 +50,6 @@ describe('result-view', () => {
     expect(wrapper.text()).toContain('Abweichende Einstellungen');
   });
 
-  it('zeigt den erkannten Titel mit der Beschriftung "Titel" an', async () => {
-    const wrapper = mount(ResultView, {
-      props: { result: makeResult({ title: 'Der Igel' }) },
-    });
-
-    expect(wrapper.text()).toContain('Der Igel');
-    expect(wrapper.text()).toContain('Titel');
-    expect(wrapper.text()).toContain('fließt in keine Kennzahl ein');
-  });
-
-  it('rendert nichts Titelbezogenes, wenn kein Titel erkannt wurde', async () => {
-    const wrapper = mount(ResultView, {
-      props: { result: makeResult({ title: '' }) },
-    });
-
-    expect(wrapper.html()).not.toContain('Titel');
-  });
-
   it('zeigt Niveaustufe, LÜ-LIX, LIX, WK und Umfang an (AC5)', async () => {
     const wrapper = mount(ResultView, {
       props: { result: makeResult() },
@@ -126,53 +108,25 @@ describe('result-view', () => {
     expect(text).not.toContain('Lesbarkeitsindex (LIX) (');
   });
 
-  it('nennt den LIX bei Fließtext „LIX nach Bamberger" und kennzeichnet die Leseeinheit Satz (AC4)', async () => {
-    const wrapper = mount(ResultView, {
-      props: {
-        result: makeResult({ textType: 'prose', readingUnit: 'sentence' }),
-      },
-    });
+  it('nennt den LIX immer „LIX nach Bamberger" (ADR 0009)', async () => {
+    const wrapper = mount(ResultView, { props: { result: makeResult() } });
 
-    const text = wrapper.text();
-    expect(text).toContain('LIX nach Bamberger');
-    expect(text).toContain('Fließtext');
-    expect(text).toContain('Leseeinheit');
-    expect(text).toContain('Satz');
+    expect(wrapper.text()).toContain('LIX nach Bamberger');
   });
 
-  it('nennt den LIX bei Liste NICHT „nach Bamberger" und kennzeichnet die Leseeinheit Zeile (AC4)', async () => {
-    const wrapper = mount(ResultView, {
-      props: {
-        result: makeResult({
-          textType: 'list',
-          readingUnit: 'line',
-          countReadingUnits: 4,
-        }),
-      },
-    });
+  it('zeigt im Umfang die Anzahl Sätze', async () => {
+    const wrapper = mount(ResultView, { props: { result: makeResult({ countPhrases: 7 }) } });
 
-    const text = wrapper.text();
-    expect(text).not.toContain('LIX nach Bamberger');
-    expect(text).toContain('Liste');
-    expect(text).toContain('Zeile');
+    expect(wrapper.text()).toContain('7 Sätze');
   });
 
-  it('zeigt im Umfang die Anzahl Leseeinheiten passend zum Texttyp an (AC6)', async () => {
-    const prose = mount(ResultView, {
-      props: { result: makeResult({ textType: 'prose', readingUnit: 'sentence' }) },
-    });
-    expect(prose.text()).toContain('Sätze');
+  it('zeigt weder Texttyp noch Leseeinheit noch Titel (ADR 0009)', async () => {
+    const wrapper = mount(ResultView, { props: { result: makeResult() } });
 
-    const list = mount(ResultView, {
-      props: {
-        result: makeResult({
-          textType: 'list',
-          readingUnit: 'line',
-          countReadingUnits: 4,
-        }),
-      },
-    });
-    expect(list.text()).toContain('Zeilen');
+    const text = wrapper.text();
+    for (const term of ['Texttyp', 'Leseeinheit', 'Fließtext', 'Liste', 'Zeile', 'Titel']) {
+      expect(text).not.toContain(term);
+    }
   });
 
   it('verwendet die verbindlichen Glossar-Begriffe statt der alten Begriffe', async () => {

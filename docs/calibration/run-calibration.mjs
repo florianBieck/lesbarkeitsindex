@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Calibration runner: posts each text to the live /api/calculate endpoint and prints
-// a compact table (Niveaustufe, LÜ-LIX, LIX, WK, Umfang, Texttyp, Leseeinheit).
+// a compact table (Niveaustufe, LÜ-LIX, LIX, WK, Umfang). The texts are sent without
+// their headings: the app analyses a text exactly as entered (ADR 0009).
 // Usage: node docs/calibration/run-calibration.mjs [http://localhost:3000]
 
 const baseUrl = process.argv[2] ?? 'http://localhost:3000';
@@ -10,48 +11,25 @@ const TEXTS = [
     id: 'kt-01',
     title: 'Mein Hund',
     note: 'Klasse 1 — kurze Sätze, einfacher Wortschatz',
-    text: `Mein Hund
-
-Ich habe einen Hund. Er heißt Bello. Bello ist braun. Wir spielen jeden Tag im Garten. Er fängt den Ball. Ich werfe weit. Bello rennt schnell. Er ist mein bester Freund.`,
+    text: `Ich habe einen Hund. Er heißt Bello. Bello ist braun. Wir spielen jeden Tag im Garten. Er fängt den Ball. Ich werfe weit. Bello rennt schnell. Er ist mein bester Freund.`,
   },
   {
     id: 'kt-02',
     title: 'Im Herbst',
     note: 'Klasse 1–2 — Beschreibung mit Naturbegriffen',
-    text: `Im Herbst
-
-Es ist Herbst. Die Blätter werden bunt. Manche sind rot. Manche sind gelb. Der Wind weht. Die Blätter fallen vom Baum. Ich sammle sie auf. Mama bastelt daraus ein Bild.`,
+    text: `Es ist Herbst. Die Blätter werden bunt. Manche sind rot. Manche sind gelb. Der Wind weht. Die Blätter fallen vom Baum. Ich sammle sie auf. Mama bastelt daraus ein Bild.`,
   },
   {
     id: 'kt-03',
     title: 'Der Apfel',
     note: 'Klasse 2 — sinnliche Beschreibung',
-    text: `Der Apfel
-
-Auf dem Tisch liegt ein Apfel. Er ist rot und rund. Der Apfel schmeckt süß. Ich beiße hinein. Es knackt. Der Saft läuft mir übers Kinn. Mama lacht und gibt mir ein Tuch.`,
+    text: `Auf dem Tisch liegt ein Apfel. Er ist rot und rund. Der Apfel schmeckt süß. Ich beiße hinein. Es knackt. Der Saft läuft mir übers Kinn. Mama lacht und gibt mir ein Tuch.`,
   },
   {
     id: 'kt-04',
     title: 'Ein schöner Schultag',
     note: 'Klasse 2–3 — Präteritum, mehr Verben',
-    text: `Ein schöner Schultag
-
-Heute war ein schöner Tag in der Schule. Wir haben gerechnet und gelesen. In der Pause spielten wir Fangen. Anna fiel hin, aber sie weinte nicht. Am Ende sangen wir ein Lied. Dann ging ich nach Hause.`,
-  },
-  {
-    id: 'kt-05',
-    title: 'Wörterliste: Tiere',
-    note: 'Liste — Texttyp-Erkennung muss „list" liefern',
-    text: `Hund
-Katze
-Maus
-Pferd
-Kuh
-Hase
-Vogel
-Fisch
-Schaf
-Ziege`,
+    text: `Heute war ein schöner Tag in der Schule. Wir haben gerechnet und gelesen. In der Pause spielten wir Fangen. Anna fiel hin, aber sie weinte nicht. Am Ende sangen wir ein Lied. Dann ging ich nach Hause.`,
   },
 ];
 
@@ -81,9 +59,6 @@ for (const sample of TEXTS) {
     lix: round(r.lix),
     wk: round(r.wordComplexity),
     words: r.countWords,
-    textType: r.textType,
-    readingUnit: r.readingUnit,
-    detectedTextType: r.detectedTextType,
     cs: round(r.proportionOfWordsWithComplexSyllables * 100),
     mg: round(r.proportionOfWordsWithMultiMemberedGraphemes * 100),
     rg: round(r.proportionOfWordsWithRareGraphemes * 100),
@@ -100,9 +75,7 @@ console.log(
     'LÜ-LIX'.padEnd(8) +
     'LIX'.padEnd(6) +
     'WK'.padEnd(6) +
-    'Wörter'.padEnd(8) +
-    'Texttyp'.padEnd(8) +
-    'Leseeinheit'.padEnd(13),
+    'Wörter'.padEnd(8),
 );
 console.log('-'.repeat(96));
 for (const r of rows) {
@@ -113,9 +86,7 @@ for (const r of rows) {
       String(r.lueLix).padEnd(8) +
       String(r.lix).padEnd(6) +
       String(r.wk).padEnd(6) +
-      String(r.words).padEnd(8) +
-      String(r.textType).padEnd(8) +
-      String(r.readingUnit).padEnd(13),
+      String(r.words).padEnd(8),
   );
 }
 

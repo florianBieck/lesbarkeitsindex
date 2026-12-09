@@ -11,9 +11,13 @@
     "lint": "oxlint",
     "fmt": "oxfmt",
     "check": "oxfmt --check && oxlint",
-    "knip": "KNIP_DISABLE_RAW_TRANSFER=1 knip"
+    "knip": "KNIP_DISABLE_RAW_TRANSFER=1 knip",
+    "changeset": "changeset",
+    "version-packages": "changeset version && node scripts/sync-release-pin.mjs"
   },
   "devDependencies": {
+    "@changesets/changelog-git": "^1.0.1",
+    "@changesets/cli": "^3.1.0",
     "knip": "^6.42.1",
     "oxfmt": "^0.74.0",
     "oxlint": "^1.89.0"

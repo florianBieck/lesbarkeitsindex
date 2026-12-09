@@ -28,8 +28,10 @@ jobs:
       services: ${{ steps.services.outputs.services }}
     steps:
       - uses: actions/checkout@v4
+      # Not on a release tag: there every image is built, whatever changed.
       - uses: dorny/paths-filter@v3
         id: filter
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         with:
           filters: |
             # The backend image carries the built SPA (ADR 0007).
@@ -322,3 +324,19 @@ jobs:
         env:
           IMAGE: ${{ steps.image.outputs.name }}:${{ steps.meta.outputs.version }}
         run: docker buildx imagetools inspect "$IMAGE"
+
+  # A release is built: ask for its deploy. The deploy run starts on main, where
+  # deploy/ pins this tag, and waits for approval in the production environment.
+  # Waits for the e2e run too, so a release that fails it never asks.
+  start-deploy:
+    needs: [publish, e2e-frontend]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the deploy workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run deploy.yml --ref main

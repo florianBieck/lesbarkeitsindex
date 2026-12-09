@@ -1,0 +1,92 @@
+name: Release
+
+# The release path after a merge to main (changesets):
+#
+# 1. A pull request that should lead to a release carries a changeset
+#    (`pnpm changeset`).
+# 2. While main holds changesets, this workflow keeps a "chore: release" pull
+#    request up to date. It bumps the app version, writes the changelogs and
+#    pins deploy/docker-compose.yml to the new version.
+# 3. Merging that pull request leaves main without changesets and with a
+#    version that has no tag yet. This workflow then creates the tag and the
+#    GitHub release and starts the build of both images on the tag. That build
+#    starts the deploy, which waits for approval.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# Two quick merges must not update the release pull request at the same time.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # The release branch, the tag and the GitHub release.
+      contents: write
+      # The release pull request. The repository must also allow Actions to
+      # create pull requests (Settings > Actions > General).
+      pull-requests: write
+      # Starting build.yml on the tag.
+      actions: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # No publish script: the packages are private. The action only opens or
+      # updates the release pull request and reports whether changesets exist.
+      - name: Update the release pull request
+        id: changesets
+        uses: changesets/action@v2
+        with:
+          version-script: pnpm run version-packages
+          commit-message: 'chore: release'
+          pr-title: 'chore: release'
+
+      # Runs on every push that leaves main without changesets, so it does
+      # nothing when the version already has its tag.
+      #
+      # A tag created with the workflow's token starts no workflow, hence the
+      # explicit start of the build. If that start fails, the tag exists and a
+      # re-run stops early: start "Build and push Docker image" by hand on the
+      # tag instead.
+      - name: Tag the release and build its images
+        if: steps.changesets.outputs.has-changesets == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          version=$(node -p "require('./apps/backend/package.json').version")
+          tag="v$version"
+
+          pins=$(grep -oE '(backend|r-sidecar):v[0-9]+\.[0-9]+\.[0-9]+' deploy/docker-compose.yml | cut -d : -f 2 | sort -u)
+          if [ "$pins" != "$tag" ]; then
+            echo "::error::deploy/docker-compose.yml pins '$pins', the app version is $tag. Run 'pnpm run version-packages'"
+            exit 1
+          fi
+
+          if gh api "repos/$GH_REPO/git/ref/tags/$tag" > /dev/null 2>&1; then
+            echo "$tag is already released"
+            exit 0
+          fi
+
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$tag" --generate-notes
+          gh workflow run build.yml --ref "$tag"
+          echo "::notice::Released $tag. Its images are building; the deploy asks for approval when they are published"

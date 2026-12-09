@@ -8,11 +8,8 @@ import IndexPage from '@/pages/index.vue';
 import { router } from '@/router';
 
 /**
- * Frontend-Unit-Test für die Texttyp-/Listen-Erkennung der Startseite
- * (Issue #30, ADR 0002 — AC3).
- *
- * Prüft, dass der Schalter automatisch den heuristischen Texttyp anzeigt und
- * ihn beim Absenden als Override an die API weitergibt.
+ * Frontend-Unit-Test der Startseite: Der Text geht so an die API, wie er
+ * eingegeben wurde (ADR 0009), ohne Texttyp.
  */
 
 type ApiClient = ReturnType<typeof useApiClient>;
@@ -43,7 +40,7 @@ const DEFAULT_CONFIG: Config = {
 
 // Minimaler Stub für die ResultData-Felder, damit das Result-View nicht
 // während des Tests in eine Null-Dereferenzierung läuft. Die Werte selbst
-// sind für die Texttyp-Tests irrelevant.
+// sind für diese Tests irrelevant.
 const STUB_RESULT: ResultData = {
   countWords: 4,
   countSyllables: 4,
@@ -82,12 +79,8 @@ const STUB_RESULT: ResultData = {
   wordComplexity: 0,
   lueLix: 4,
   level: 1,
-  textType: 'list' as const,
-  readingUnit: 'line' as const,
-  detectedTextType: 'list' as const,
-  countReadingUnits: 4,
+  countPhrases: 1,
   text: '',
-  title: '',
   words: [],
   wordsWithOneSyllable: [],
   wordsWithTwoSyllables: [],
@@ -100,12 +93,10 @@ const STUB_RESULT: ResultData = {
 
 interface IndexVm {
   text: string;
-  textType: 'prose' | 'list';
-  detectedTextType: 'prose' | 'list';
   calculate: () => Promise<void>;
 }
 
-describe('IndexPage — Texttyp-Schalter (Issue #30, ADR 0002 AC3)', () => {
+describe('IndexPage — Texteingabe (ADR 0009)', () => {
   beforeEach(() => {
     calculateMock.mockReset();
     getConfigMock.mockReset();
@@ -113,31 +104,7 @@ describe('IndexPage — Texttyp-Schalter (Issue #30, ADR 0002 AC3)', () => {
     calculateMock.mockResolvedValue(STUB_RESULT);
   });
 
-  it('erkennt eine Wörterliste heuristisch als Liste', async () => {
-    const wrapper = mount(IndexPage, { global: { plugins: [router] } });
-    await flushPromises();
-    const vm = wrapper.vm as unknown as IndexVm;
-
-    vm.text = 'Hund\nKatze\nVogel\nMaus';
-    await flushPromises();
-
-    expect(vm.detectedTextType).toBe('list');
-    expect(vm.textType).toBe('list');
-  });
-
-  it('erkennt Fließtext heuristisch als prose', async () => {
-    const wrapper = mount(IndexPage, { global: { plugins: [router] } });
-    await flushPromises();
-    const vm = wrapper.vm as unknown as IndexVm;
-
-    vm.text = 'Der Hund läuft. Die Katze schläft.';
-    await flushPromises();
-
-    expect(vm.detectedTextType).toBe('prose');
-    expect(vm.textType).toBe('prose');
-  });
-
-  it('schickt den effektiven Texttyp als Override an die API mit', async () => {
+  it('schickt eine Wörterliste ohne Texttyp an die API', async () => {
     const wrapper = mount(IndexPage, { global: { plugins: [router] } });
     await flushPromises();
     const vm = wrapper.vm as unknown as IndexVm;
@@ -146,28 +113,26 @@ describe('IndexPage — Texttyp-Schalter (Issue #30, ADR 0002 AC3)', () => {
     await flushPromises();
     await vm.calculate();
 
-    expect(calculateMock).toHaveBeenCalledTimes(1);
-    const body = calculateMock.mock.calls[0]![0];
-    expect(body.textType).toBe('list');
+    expect(calculateMock).toHaveBeenCalledExactlyOnceWith({ text: 'Hund\nKatze\nVogel\nMaus' });
   });
 
-  it('Override schlägt die Heuristik und wird an die API geschickt', async () => {
+  it('zeigt keinen Texttyp-Schalter', async () => {
     const wrapper = mount(IndexPage, { global: { plugins: [router] } });
     await flushPromises();
-    const vm = wrapper.vm as unknown as IndexVm;
+    await wrapper.find('textarea').setValue('Hund\nKatze\nVogel\nMaus');
 
-    vm.text = 'Hund\nKatze\nVogel\nMaus';
+    expect(wrapper.text()).not.toContain('Texttyp');
+    expect(wrapper.text()).not.toContain('Liste');
+    expect(wrapper.text()).not.toContain('Fließtext');
+  });
+
+  it('bittet unter dem Textfeld darum, den Text ohne Überschrift einzufügen', async () => {
+    const wrapper = mount(IndexPage, { global: { plugins: [router] } });
     await flushPromises();
-    expect(vm.detectedTextType).toBe('list');
 
-    vm.textType = 'prose';
-    await flushPromises();
-    await vm.calculate();
-
-    const body = calculateMock.mock.calls[0]![0];
-    expect(body.textType).toBe('prose');
-    // Die heuristische Erkennung bleibt unverändert sichtbar.
-    expect(vm.detectedTextType).toBe('list');
+    const textarea = wrapper.find('textarea');
+    const hint = wrapper.find(`#${textarea.attributes('aria-describedby')}`);
+    expect(hint.text()).toBe('Bitte den Text ohne Überschrift einfügen.');
   });
 
   it('bindet die Texteingabe als einfaches Textfeld (kein Rich-Text-Editor)', async () => {
@@ -241,7 +206,6 @@ describe('IndexPage — Erweiterte Einstellungen (Issue #94)', () => {
 
     expect(lastCalculateBody()).toEqual({
       text: 'Der Hund läuft. Die Katze schläft.',
-      textType: 'prose',
     });
   });
 
@@ -254,7 +218,6 @@ describe('IndexPage — Erweiterte Einstellungen (Issue #94)', () => {
 
     expect(lastCalculateBody()).toEqual({
       text: 'Der Hund läuft. Die Katze schläft.',
-      textType: 'prose',
       alpha: 1,
       weightComplexSyllables: 90,
     });
@@ -407,7 +370,6 @@ describe('IndexPage — Erweiterte Einstellungen (Issue #94)', () => {
 
     expect(lastCalculateBody()).toEqual({
       text: 'Der Hund läuft. Die Katze schläft.',
-      textType: 'prose',
     });
   });
 });

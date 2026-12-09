@@ -12,7 +12,7 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 
 ## File structure
 
-This repo is **single-context**: one `GLOSSARY.md` + `docs/adr/` at the root. The glossary is written in German, matching the domain language agreed with the fachliche Leitung (BL). ADRs are written in English, but a domain term inside one keeps its German glossary name (LÜ-LIX, Niveaustufe, Leseeinheit, …). An ADR's slug follows its English title, with glossary terms left in German and transliterated (`lue-lix`).
+This repo is **single-context**: one `GLOSSARY.md` + `docs/adr/` at the root. The glossary is written in German, matching the domain language agreed with the fachliche Leitung (BL). ADRs are written in English, but a domain term inside one keeps its German glossary name (LÜ-LIX, Niveaustufe, Wortkomplexität, …). An ADR's slug follows its English title, with glossary terms left in German and transliterated (`lue-lix`).
 
 ```
 /

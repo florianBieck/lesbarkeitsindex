@@ -90,19 +90,10 @@ const meters = computed(() => {
   ];
 });
 
-// Texttyp & Leseeinheit (ADR 0002): nur mit Leseeinheit Satz heißt der LIX
-// „LIX nach Bamberger". Bei Liste werden „Sätze" zu „Zeilen" umetikettiert.
-const isList = computed(() => props.result.textType === 'list');
-const textTypeLabel = computed(() => (isList.value ? 'Liste' : 'Fließtext'));
-const readingUnitLabel = computed(() => (isList.value ? 'Zeile' : 'Satz'));
-const readingUnitPlural = computed(() => (isList.value ? 'Zeilen' : 'Sätze'));
-const lixLabel = computed(() => (isList.value ? 'LIX' : 'LIX nach Bamberger'));
-const readingUnitCount = computed(() => props.result.countReadingUnits);
-
 const readabilityIndices = computed(() => [
   { label: 'LÜ-LIX', value: lueLix.value },
   { label: 'Wortkomplexität (WK)', value: wordComplexity.value },
-  { label: lixLabel.value, value: lix.value },
+  { label: 'LIX nach Bamberger', value: lix.value },
   { label: 'gSMOG', value: round2(props.result.gsmog) },
   { label: 'WST4', value: round2(props.result.wst4) },
   { label: 'Flesch-Kincaid', value: round2(props.result.fleschKincaid) },
@@ -120,7 +111,7 @@ const textStats = computed(() => [
     value: `${round2(props.result.averageWordLength)} Buchstaben`,
   },
   {
-    label: isList.value ? 'Zeilenlänge' : 'Satzlänge',
+    label: 'Satzlänge',
     value: `${round2(props.result.averagePhraseLength)} Wörter`,
   },
   {
@@ -132,7 +123,7 @@ const textStats = computed(() => [
     value: round2(props.result.averageSyllablesPerWord),
   },
   {
-    label: isList.value ? 'Silben pro Zeile' : 'Silben pro Satz',
+    label: 'Silben pro Satz',
     value: round2(props.result.averageSyllablesPerPhrase),
   },
 ]);
@@ -307,13 +298,6 @@ onMounted(() => {
       </Message>
     </div>
 
-    <div v-if="result.title" class="pb-5 text-center">
-      <div class="text-lg font-medium text-surface-900">&bdquo;{{ result.title }}&ldquo;</div>
-      <div class="mt-1 text-sm text-surface-500">
-        Titel &mdash; flie&szlig;t in keine Kennzahl ein
-      </div>
-    </div>
-
     <!-- Zwei eigenständige Dimensionen: Schwierigkeit und Umfang -->
     <div class="grid grid-cols-1 gap-4 border-t border-b border-surface-200 py-5 sm:grid-cols-2">
       <div class="text-center">
@@ -329,10 +313,7 @@ onMounted(() => {
         <div class="text-3xl font-semibold text-surface-900">{{ result.countWords }}</div>
         <div class="text-sm text-surface-500">Wörter</div>
         <div class="mt-1 text-sm text-surface-600">
-          {{ readingUnitCount }} {{ readingUnitPlural }} &middot; {{ result.countSyllables }} Silben
-        </div>
-        <div class="mt-1 text-xs text-surface-500">
-          Texttyp {{ textTypeLabel }} &middot; Leseeinheit {{ readingUnitLabel }}
+          {{ result.countPhrases }} Sätze &middot; {{ result.countSyllables }} Silben
         </div>
       </div>
     </div>
@@ -418,9 +399,7 @@ onMounted(() => {
             <p class="leading-relaxed text-surface-700">{{ result.text }}</p>
           </div>
           <div>
-            <h3 class="mb-2 font-medium text-surface-700">
-              {{ readingUnitPlural }} ({{ result.phrases?.length }})
-            </h3>
+            <h3 class="mb-2 font-medium text-surface-700">Sätze ({{ result.phrases?.length }})</h3>
             <div class="flex flex-wrap gap-1">
               <Chip v-for="(phrase, index) in result.phrases" :key="index" :label="phrase" />
             </div>

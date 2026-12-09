@@ -1,5 +1,8 @@
 # Leseeinheit is the line for a Liste
 
+> **Superseded** on 2026-12-09 by [ADR 0009](./0009-text-is-analysed-as-entered.md): the app
+> no longer has a Texttyp or a Leseeinheit. The text below records the earlier decision.
+
 The LIX needs the sentence as its reference unit, but reading lists (words, phrases and sometimes
 whole sentences, mixed) have no consistent sentence structure. Without special handling, every
 tool produces nonsense: our sentence detection sees a whole Liste as one giant sentence (the LIX

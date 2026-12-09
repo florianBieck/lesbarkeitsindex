@@ -35,33 +35,6 @@ Fließt bewusst nicht in den [[LÜ-LIX]] ein: Schwierigkeit sagt „wie schwer",
 Umfang sagt „wie viel".
 _Avoid_: Textlänge (als Score-Bestandteil)
 
-**Leseeinheit**:
-Die Einheit, in der ein Text gelesen wird und auf die sich satzbezogene Maße beziehen:
-der Satz bei [[Fließtext]], die Zeile bei [[Liste]]n. Nur mit Leseeinheit Satz ist ein
-[[LIX]] nach Bamberger vergleichbar.
-
-**Fließtext**:
-Texttyp, dessen Leseeinheit der Satz ist. Standardannahme für eingegebene Texte.
-
-**Liste**:
-Texttyp, dessen Leseeinheit die Zeile ist — etwa Leselisten mit Wörtern, Formulierungen
-und ganzen Sätzen gemischt. Wird automatisch erkannt, bleibt aber vom Nutzer umschaltbar.
-_Avoid_: Wörterliste (zu eng — Listen dürfen Sätze enthalten)
-
-**Titel**:
-Die erste Zeile eines Textes, wenn sie kurz ist (≤ 50 Zeichen), nicht mit Satzzeichen
-endet und weiterer Text folgt. Wird im Ergebnis ausgewiesen, fließt aber in keine
-Kennzahl ein.
-_Avoid_: Überschrift, Titelzeile
-
-**Textgestalt**:
-Wie ein Text vor jeder Kennzahl in Leseeinheiten zerfällt: sein Texttyp ([[Fließtext]]
-oder [[Liste]], heuristisch erkannt und optional übersteuert), die zugehörige
-[[Leseeinheit]], ein etwaiger [[Titel]] und der titelbereinigte Fließtext, auf dem die
-NLP-Analyse läuft. Einmal aufgelöst, dann sowohl für die Analyse-Eingabe als auch für
-die satzbezogenen Kennzahlen genutzt.
-_Avoid_: Textstruktur (zu allgemein)
-
 ## WK-Komponenten
 
 **Drei- und Mehrsilber**:

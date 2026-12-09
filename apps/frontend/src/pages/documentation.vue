@@ -21,45 +21,41 @@
     </header>
 
     <section class="flex flex-col gap-3" aria-labelledby="doc-text">
-      <h3 id="doc-text" :class="HEADING_CLASS">1. Der Text wird vorbereitet</h3>
+      <h3 id="doc-text" :class="HEADING_CLASS">
+        1. Der Text wird so analysiert, wie Sie ihn eingeben
+      </h3>
       <p>
-        Zuerst bestimmt das Werkzeug den <strong>Texttyp</strong>, denn er legt die Leseeinheit
-        fest, auf die sich alle satzbezogenen Werte beziehen:
+        Das Werkzeug zerlegt den eingegebenen Text in Sätze und Wörter. Es lässt nichts weg und
+        deutet nichts um: Alles, was im Textfeld steht, zählt mit. Zwei Dinge sollten Sie deshalb
+        beachten:
       </p>
       <ul class="flex list-disc flex-col gap-2 pl-6">
-        <li><strong>Fließtext:</strong> Die Leseeinheit ist der Satz. Das ist der Normalfall.</li>
         <li>
-          <strong>Liste:</strong> Die Leseeinheit ist die Zeile, etwa bei Leselisten mit Wörtern,
-          Formulierungen und ganzen Sätzen. Ein Text gilt als Liste, wenn die Mehrheit seiner nicht
-          leeren Zeilen nicht mit Punkt, Ausrufezeichen oder Fragezeichen endet.
+          <strong>Text ohne Überschrift einfügen:</strong> Eine Überschrift zählt wie jeder andere
+          Text mit und verändert das Ergebnis.
+        </li>
+        <li>
+          <strong>Fließtext mit ganzen Sätzen:</strong> Dafür ist das Werkzeug gedacht. Eine
+          Wörterliste ohne Satzzeichen zählt als ein einziger, sehr langer Satz und erhält einen
+          entsprechend hohen LIX.
         </li>
       </ul>
-      <p>
-        Der Texttyp wird automatisch erkannt. Mit dem Schalter &bdquo;Texttyp&ldquo; unter dem
-        Textfeld können Sie ihn ändern.
-      </p>
-      <p>
-        Bei Fließtext gilt die erste Zeile als <strong>Titel</strong>, wenn sie höchstens 50 Zeichen
-        lang ist, nicht mit Punkt, Ausrufezeichen oder Fragezeichen endet und weiterer Text folgt.
-        Der Titel steht im Ergebnis, fließt aber in keine Kennzahl ein.
-      </p>
     </section>
 
     <section class="flex flex-col gap-3" aria-labelledby="doc-lix">
       <h3 id="doc-lix" :class="HEADING_CLASS">2. Der LIX</h3>
       <p>
-        Der LIX zählt zwei Dinge zusammen: wie viele Wörter im Durchschnitt in einer Leseeinheit
-        stehen und wie viel Prozent der Wörter lang sind.
+        Der LIX zählt zwei Dinge zusammen: wie viele Wörter im Durchschnitt in einem Satz stehen und
+        wie viel Prozent der Wörter lang sind.
       </p>
-      <p :class="FORMULA_CLASS">LIX = Wörter ÷ Leseeinheiten + lange Wörter × 100 ÷ Wörter</p>
+      <p :class="FORMULA_CLASS">LIX = Wörter ÷ Sätze + lange Wörter × 100 ÷ Wörter</p>
       <p>
         Lang ist ein Wort mit mehr als sechs Buchstaben. Bindestriche zählen dabei nicht mit,
         Ziffern zählen wie Buchstaben.
       </p>
       <p>
-        Bei Fließtext ist das der LIX nach Bamberger, unverändert nach der Literatur berechnet und
-        mit anderen Werkzeugen vergleichbar. Bei einer Liste tritt die Zeile an die Stelle des
-        Satzes; dieser Wert ist nicht mit einem LIX nach Bamberger vergleichbar.
+        Das ist der LIX nach Bamberger, unverändert nach der Literatur berechnet und mit anderen
+        Werkzeugen vergleichbar.
       </p>
     </section>
 
@@ -214,11 +210,6 @@
         &bdquo;Abweichende Einstellungen&ldquo;. Womit gerechnet wurde, steht im Ergebnis unter
         &bdquo;Verwendete Gewichtung&ldquo;.
       </p>
-      <p>
-        Auch der Schalter &bdquo;Texttyp&ldquo; ändert die Berechnung: Er bestimmt, ob Sätze oder
-        Zeilen als Leseeinheit zählen.
-      </p>
-
       <h4 class="mt-2 font-semibold text-surface-900">Dauerhaft für alle</h4>
       <p>
         Die Standardwerte stehen in der Datei <code>config.json</code> auf dem Server. Wer das

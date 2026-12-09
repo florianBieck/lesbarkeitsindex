@@ -73,7 +73,7 @@ describe('POST /api/calculate — Integrationstest (R-Dienst gemockt, AC6)', () 
     expect(typeof body.wordComplexity).toBe('number');
     expect(typeof body.lueLix).toBe('number');
     expect(typeof body.level).toBe('number');
-    expect(body.countWords).toBe(5); // Umfang = Wortzahl des Fließtexts
+    expect(body.countWords).toBe(5); // Umfang = Wortzahl
   });
 
   test('Aufschlagsmodell-Invarianten: LÜ-LIX ≥ LIX, WK in [0,100], Stufe 1..5', async () => {
@@ -89,6 +89,27 @@ describe('POST /api/calculate — Integrationstest (R-Dienst gemockt, AC6)', () 
     const { body } = await post({ text: TEXT });
     expect(body).not.toHaveProperty('score');
     expect(body).not.toHaveProperty('scoreLevel');
+  });
+
+  test('kein Texttyp, keine Leseeinheit und kein Titel im Vertrag (ADR 0009)', async () => {
+    const { body } = await post({ text: TEXT });
+    expect(body.countPhrases).toBe(1);
+    for (const field of [
+      'textType',
+      'detectedTextType',
+      'readingUnit',
+      'countReadingUnits',
+      'title',
+    ]) {
+      expect(body).not.toHaveProperty(field);
+    }
+  });
+
+  test('ein textType in der Anfrage ändert das Ergebnis nicht (ADR 0009)', async () => {
+    const plain = await post({ text: TEXT });
+    const withTextType = await post({ text: TEXT, textType: 'list' });
+    expect(withTextType.status).toBe(200);
+    expect(withTextType.body).toEqual(plain.body);
   });
 
   test('ruft den (gemockten) R-Dienst genau einmal auf', async () => {

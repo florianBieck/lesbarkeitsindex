@@ -152,7 +152,10 @@ test.describe('Homepage', () => {
     await expect(page.getByText('Seltene Buchstaben')).toHaveCount(0);
   });
 
-  test('shows the detected title after analyzing a text with a title line', async ({ page }) => {
+  test('analyses the text as entered: no Texttyp switch, no title block', async ({ page }) => {
+    await expect(page.getByText('Bitte den Text ohne Überschrift einfügen.')).toBeVisible();
+    await expect(page.getByText('Texttyp')).toHaveCount(0);
+
     const editor = textInput(page);
     await editor.click();
     await page.keyboard.type('Der Igel');
@@ -162,8 +165,8 @@ test.describe('Homepage', () => {
     await page.getByRole('button', { name: 'Text analysieren' }).click();
     await expect(page.getByRole('heading', { name: 'Ergebnis' })).toBeVisible({ timeout: 15000 });
 
-    await expect(page.getByText('„Der Igel“')).toBeVisible();
-    await expect(page.getByText('Titel — fließt in keine Kennzahl ein')).toBeVisible();
+    await expect(page.getByText('Titel — fließt in keine Kennzahl ein')).toHaveCount(0);
+    await expect(page.getByText('Leseeinheit')).toHaveCount(0);
   });
 
   test('result shows Niveaustufe, Schwierigkeit (LÜ-LIX) and Umfang as separate dimensions', async ({

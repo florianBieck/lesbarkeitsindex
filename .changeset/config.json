@@ -1,0 +1,8 @@
+{
+  "$schema": "https://unpkg.com/@changesets/config@latest/schema.json",
+  "baseBranch": "main",
+  "changelog": "@changesets/changelog-git",
+  "commit": false,
+  "fixed": [["backend", "@lesbarkeitsindex/frontend", "@lesbarkeitsindex/api-client"]],
+  "privatePackages": { "version": true, "tag": false }
+}

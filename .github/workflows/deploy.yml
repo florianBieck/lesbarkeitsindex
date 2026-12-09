@@ -1,9 +1,12 @@
 name: Deploy to production
 
-# Runs after every successful build of a push to main, and on demand. Every run
-# waits for approval in the production environment before it touches the
-# server. A run waiting for approval holds the queue, so after two quick merges
-# the older run asks first: reject it, and the newest asks next.
+# Runs after every successful build of a push to main, and on demand: by hand,
+# or started by the build of a release tag (build.yml, `start-deploy`). Every
+# run waits for approval in the production environment before it touches the
+# server, unless the release that deploy/ pins is not published yet: then the
+# run ends without asking. A run waiting for approval holds the queue, so after
+# two quick merges the older run asks first: reject it, and the newest asks
+# next.
 on:
   workflow_run:
     workflows: [Build and push Docker image]
@@ -25,15 +28,59 @@ env:
   DEPLOY_HOST: lix.florianbieck.com
   DEPLOY_USER: root
   DEPLOY_DIR: /root/app/lesbarkeitsindex
+  DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:
-  deploy:
+  # Merging a release pull request moves the pin in deploy/ to a version whose
+  # images are still building. Asking for approval then would only offer a
+  # deploy that fails at `pull`, so such a run ends here. The build of the
+  # release tag starts the deploy again once the images are published.
+  released:
     # workflow_run also fires for pull-request and v* tag builds.
     if: >-
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      published: ${{ steps.images.outputs.published }}
+    steps:
+      - name: Check out the built commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DEPLOY_SHA }}
+          persist-credentials: false
+          sparse-checkout: deploy
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check that the pinned images are published
+        id: images
+        run: |
+          published=true
+          while read -r image; do
+            if docker buildx imagetools inspect "$image" > /dev/null 2>&1; then
+              echo "$image is published"
+            else
+              echo "::notice::$image is not published yet, so this run deploys nothing. The build of its release tag starts the deploy"
+              published=false
+            fi
+          done < <(grep -oE 'ghcr\.io/[^[:space:]]+' deploy/docker-compose.yml)
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: [released]
+    if: needs.released.outputs.published == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
@@ -44,8 +91,6 @@ jobs:
     concurrency:
       group: deploy-production
       cancel-in-progress: false
-    env:
-      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
       # An approved older run would ship its older deploy/ folder.
       - name: Check that main hasn't moved on

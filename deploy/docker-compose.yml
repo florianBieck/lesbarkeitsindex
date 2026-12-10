@@ -23,7 +23,7 @@ services:
       - backend
 
   backend:
-    image: ghcr.io/florianbieck/lesbarkeitsindex/backend:v1.1.0
+    image: ghcr.io/florianbieck/lesbarkeitsindex/backend:v1.2.0
     restart: unless-stopped
     environment:
       R_SIDECAR_URL: http://r-sidecar:8787
@@ -38,7 +38,7 @@ services:
         condition: service_healthy
 
   r-sidecar:
-    image: ghcr.io/florianbieck/lesbarkeitsindex/r-sidecar:v1.1.0
+    image: ghcr.io/florianbieck/lesbarkeitsindex/r-sidecar:v1.2.0
     restart: unless-stopped
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://localhost:8787/health']

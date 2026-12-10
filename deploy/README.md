@@ -37,7 +37,7 @@ Die Dienste starten nach einem Neustart des Servers von selbst wieder.
 
 ## Auf eine neue Version aktualisieren
 
-Die Version steht in der `docker-compose.yml` hinter den beiden Images (`…/backend:v1.1.0` und `…/r-sidecar:v1.1.0`).
+Die Version steht in der `docker-compose.yml` hinter den beiden Images (`…/backend:v1.2.0` und `…/r-sidecar:v1.2.0`).
 
 1. Die `docker-compose.yml` durch die der neuen Version ersetzen. Sie liegt unter `https://github.com/florianBieck/lesbarkeitsindex/tree/<Version>/deploy`, zum Beispiel `…/tree/v1.2.0/deploy`. Liegt dort auch eine geänderte `Caddyfile`, diese ebenfalls ersetzen. Ihre `config.json` und Ihre `.env` bleiben, wie sie sind.
 2. Die neue Version laden und starten:
